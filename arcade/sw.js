@@ -1,8 +1,9 @@
 // A separate scope leaves the original puzzle's caches alone.
-const version='c9664c7b9c4bfeae', prefix='wave-isle:', key=prefix+version;
+const version='f21f820afe2b8435', prefix='wave-isle:', key=prefix+version;
 const root=self.registration.scope;
 const art=['cover.jpg','tiles.webp','shore.jpg','icon-192.png','icon.png','manifest.webmanifest'];
-const known=art.map(n=>new URL(n,root).href);
+const extras=["isles.mp3","flight.mp3","night.mp3","glow.mp3","rain.mp3","puzzle.mp3","sweets.mp3","fire.mp3","drift.mp3","fin.webp","pearl.webp"];
+const known=art.concat(extras).map(n=>new URL(n,root).href);
 const ok=r=>r.status===200&&!r.redirected&&r.type==='basic';
 async function install(){
   const store=await caches.open(key);
@@ -25,10 +26,13 @@ self.addEventListener('message',e=>{
   e.waitUntil((async()=>{
     const cache=await caches.open(key);
     if(e.source&&await cache.match(root))e.source.postMessage('island-ready');
-    await Promise.all(known.map(async u=>{
-      if(await cache.match(u))return;
+    // Warm these optional assets gradually. Game data and preview sprites
+    // are embedded in the start page; gameplay doesn't wait for this queue.
+    for(const u of known){
+      if(await cache.match(u))continue;
+      if(u.endsWith('.mp3')&&self.navigator.connection?.saveData)continue;
       try{const res=await fetch(u,{cache:'force-cache'});if(ok(res))await cache.put(u,res)}catch(err){}
-    }));
+    }
   })())
 });
 self.addEventListener('fetch',e=>{
