@@ -1,6 +1,7 @@
 // All keys are restricted to this game, even on a shared Pages origin.
 const PREFIX='coral-block-bay:';
-const CACHE=PREFIX+'48a6166f14f10576';
+const VERSION='e41889db3b87d1bb';
+const CACHE=PREFIX+VERSION;
 const root=self.registration.scope;
 const files=['./','reef.jpg','lagoon.jpg','wordmark.png','icon.png','icon-192.png','scan.png','manifest.webmanifest'];
 const urls=files.map(f=>new URL(f,root).href);
@@ -8,13 +9,20 @@ const index=new URL('index.html',root).href;
 function cacheable(response){
   return response.status===200 && response.type==='basic' && !response.redirected;
 }
-async function remember(cache,url){
-  const response=await fetch(url,{credentials:'same-origin',cache:url===root&&self.registration.active?'no-cache':'force-cache'});
+async function remember(cache,url,retry=false){
+  // A phone can receive the updated worker and an older page from two caches.
+  // Only retire the last playable copy once this build's page is available.
+  const source=retry?root+'?v='+VERSION:url;
+  const response=await fetch(source,{credentials:'same-origin',cache:retry?'reload':url===root&&self.registration.active?'no-cache':'force-cache'});
   if(!cacheable(response))throw Error('Game file unavailable');
   if(url===root){
     if(!/text\/html/i.test(response.headers.get('Content-Type')||''))throw Error('Unexpected content');
     const page=await response.clone().text();
     if(!page.includes('id="board"')||!page.includes('</html>'))throw Error('Incomplete game');
+    if(!page.includes('data-release="'+VERSION+'"')){
+      if(!retry)return remember(cache,root,true);
+      throw Error('Page and worker versions differ');
+    }
   }
   await cache.put(url,response);
 }
