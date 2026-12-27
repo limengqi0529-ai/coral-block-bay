@@ -1,0 +1,22 @@
+{
+  "name": "\u65b9\u5757\u6d77\u6e7e \u00b7 \u4fc4\u7f57\u65af\u65b9\u5757\u62fc\u56fe",
+  "short_name": "\u65b9\u5757\u6d77\u6e7e",
+  "lang": "zh-CN",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#0064ac",
+  "theme_color": "#0067af",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
