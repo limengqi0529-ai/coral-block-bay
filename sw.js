@@ -1,6 +1,6 @@
 // All keys are restricted to this game, even on a shared Pages origin.
 const PREFIX='coral-block-bay:';
-const CACHE=PREFIX+'a71d1ffcd2cc3364';
+const CACHE=PREFIX+'48a6166f14f10576';
 const root=self.registration.scope;
 const files=['./','reef.jpg','lagoon.jpg','wordmark.png','icon.png','icon-192.png','scan.png','manifest.webmanifest'];
 const urls=files.map(f=>new URL(f,root).href);
@@ -9,9 +9,13 @@ function cacheable(response){
   return response.status===200 && response.type==='basic' && !response.redirected;
 }
 async function remember(cache,url){
-  const response=await fetch(url,{credentials:'same-origin',cache:url===root?'no-cache':'force-cache'});
+  const response=await fetch(url,{credentials:'same-origin',cache:url===root&&self.registration.active?'no-cache':'force-cache'});
   if(!cacheable(response))throw Error('Game file unavailable');
-  if(url===root&&!/text\/html/i.test(response.headers.get('Content-Type')||''))throw Error('Unexpected content');
+  if(url===root){
+    if(!/text\/html/i.test(response.headers.get('Content-Type')||''))throw Error('Unexpected content');
+    const page=await response.clone().text();
+    if(!page.includes('id="board"')||!page.includes('</html>'))throw Error('Incomplete game');
+  }
   await cache.put(url,response);
 }
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -24,6 +28,7 @@ self.addEventListener('message',event=>{
   if(bg!=='reef.jpg'&&bg!=='lagoon.jpg')return;
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
+    if(event.source&&await cache.match(root))event.source.postMessage('bay:cached');
     const selected=[bg,'wordmark.png','manifest.webmanifest','icon-192.png'];
     await Promise.all(selected.map(async name=>{
       const url=new URL(name,root).href;
