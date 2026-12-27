@@ -1,5 +1,5 @@
 // A separate scope leaves the original puzzle's caches alone.
-const version='742285dda51b9af1', prefix='wave-isle:', key=prefix+version;
+const version='c9664c7b9c4bfeae', prefix='wave-isle:', key=prefix+version;
 const root=self.registration.scope;
 const art=['cover.jpg','tiles.webp','shore.jpg','icon-192.png','icon.png','manifest.webmanifest'];
 const known=art.map(n=>new URL(n,root).href);
